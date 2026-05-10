@@ -1,0 +1,40 @@
+[tool.poetry]
+name = "typeshock"
+version = "0.1.0"
+description = "A Bulletproof Way to Generate Structured Output from LLMs Using TypeScript Type Definitions"
+authors = ["Gustavo Flores <shellshock9001@gmail.com>"]
+license = "MIT"
+readme = "README.md"
+homepage = "https://github.com/Shellshock9001/typeshock"
+repository = "https://github.com/Shellshock9001/typeshock"
+keywords = ["llm", "typescript", "structured-output", "constrained-decoding", "ai"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[tool.poetry.dependencies]
+python = "^3.9"
+transformers = "^4.30.0"
+torch = "^2.0.0"
+termcolor = "^2.3.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^7.4.0"
+pytest-cov = "^4.1.0"
+black = "^23.7.0"
+ruff = "^0.0.280"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100
+select = ["E", "F", "W", "I"]
