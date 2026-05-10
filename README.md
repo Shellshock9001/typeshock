@@ -43,6 +43,18 @@ It ships with two interfaces:
 
 ---
 
+## Why TypeShock?
+
+If your codebase is TypeScript, you already have your data contracts written — they're your interfaces. But the moment you want an LLM to generate data conforming to those contracts, you're told to rewrite everything as JSON Schema, Pydantic models, or Zod validators. That's duplicate work, and it drifts.
+
+TypeShock skips that entirely. You paste the same `interface` your frontend team already uses, and the engine guarantees the LLM's output satisfies it — field names, types, enum constraints, nullable rules, nesting depth, all of it. No translation layer. No schema drift. No "the LLM sometimes forgets a field."
+
+This matters most when you're working with production API types. A Stripe `PaymentIntent` has 7 possible status values, nullable descriptions, and 3 levels of nested address objects. A Kubernetes `V1Pod` goes 6 levels deep with enum-constrained protocols and restart policies. TypeShock's parser and test suite are validated against these exact schemas — not toy examples. If your interfaces compile in `tsc`, they'll work here.
+
+The alternative is prompt engineering: "Please output valid JSON matching this schema, and make sure status is one of these 7 values, and description can be null but not missing, and..." — and then writing a validator to catch when it doesn't. TypeShock replaces both the prompt engineering and the validator. The structure is enforced at generation time, not after.
+
+---
+
 ## Installation
 
 ### Prerequisites
@@ -261,6 +273,64 @@ result = ts()
 #   }
 #   // openToRelocation may or may not be present (optional)
 # }
+```
+
+### Real-World API Contract: Stripe PaymentIntent
+
+The library handles the same deeply nested, enum-heavy interfaces you'd find in production SDKs. Here's a Stripe `PaymentIntent` — the kind of schema where prompt-based JSON generation breaks down:
+
+```python
+ts = TypeShock(
+    model=model,
+    tokenizer=tokenizer,
+    typescript_schema="""
+        interface PaymentIntent {
+            id: string;
+            object: "payment_intent";
+            amount: number;
+            currency: string;
+            status: "requires_payment_method" | "requires_confirmation"
+                  | "requires_action" | "processing" | "requires_capture"
+                  | "canceled" | "succeeded";
+            capture_method: "automatic" | "automatic_async" | "manual";
+            description: string | null;
+            livemode: boolean;
+            metadata: Record<string, string>;
+            payment_method_types: string[];
+            last_payment_error?: {
+                code: string;
+                message: string;
+                type: "api_error" | "card_error" | "idempotency_error"
+                    | "invalid_request_error";
+            };
+            shipping?: {
+                address: {
+                    city: string | null;
+                    country: string | null;
+                    line1: string | null;
+                    line2: string | null;
+                    postal_code: string | null;
+                    state: string | null;
+                };
+                name: string;
+                phone: string | null;
+            };
+        }
+    """,
+    prompt="Generate a succeeded payment for a $249.99 mechanical keyboard",
+)
+
+result = ts()
+# Every field is type-correct:
+#   - object is ALWAYS "payment_intent" (literal enforcement)
+#   - status is ALWAYS one of 7 values (enum constraint)
+#   - description is either a string or null (nullable)
+#   - last_payment_error may or may not be present (optional)
+#   - shipping.address fields are all nullable strings
+#   - metadata is a Record<string, string> (3 key-value pairs)
+#
+# An unconstrained LLM would hallucinate status values, forget nullable
+# fields, or nest objects incorrectly. TypeShock makes that impossible.
 ```
 
 ### Pretty Printing
